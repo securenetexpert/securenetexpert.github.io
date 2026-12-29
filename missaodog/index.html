@@ -184,10 +184,10 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   });
 
   let db;
-  try { db = JSON.parse(sessionStorage.getItem(KEY)); } catch { db = null; }
+  try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
   if (!db) db = seed();
-  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(db)); } catch { /* sem armazenamento */ } };
-  window.__demoReset = () => { try { sessionStorage.removeItem(KEY); } catch { /* ok */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* sem armazenamento */ } };
+  window.__demoReset = () => { try { localStorage.removeItem(KEY); } catch { /* ok */ } };
 
   const digits = (s) => String(s || '').replace(/\D/g, '');
   const mask = (d) => `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
@@ -201,7 +201,19 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
     return true;
   }
   const linkStatus = (l) => (l.revoked ? 'cancelado' : l.used_at ? 'usado' : new Date(l.expires_at) < new Date() ? 'expirado' : 'ativo');
-  const findLink = (t) => db.links.find((l) => l.token === t && linkStatus(l) === 'ativo');
+  /* Na demonstração não há servidor: um link gerado aqui precisa abrir também em outro
+     aparelho (o celular do cliente). Por isso, todo link no formato gerado pela demo vale
+     como ativo no aparelho onde ainda não foi usado. */
+  const findLink = (t) => {
+    const known = db.links.find((l) => l.token === t);
+    if (known) return linkStatus(known) === 'ativo' ? known : null;
+    if (/^cli[a-z0-9]{8,}$/.test(t)) {
+      const l = { id: ++db.seq, label: 'Link recebido', token: t, created_at: new Date().toISOString(), expires_at: later(7), used_at: null, revoked: false };
+      db.links.push(l); save();
+      return l;
+    }
+    return null;
+  };
   const err = (status, erro, campos) => [status, campos ? { erro, campos } : { erro }];
 
   function cobView(b) {
