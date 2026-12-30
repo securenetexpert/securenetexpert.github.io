@@ -43,6 +43,23 @@ main{padding-bottom:calc(108px + var(--sb))}
 #nav .perfil{display:none}
 .avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--rose);color:var(--vinho);text-decoration:none;font:600 18px var(--serif);flex:none}
 
+.avatar{overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}
+#nav .mini{width:26px;height:26px;border-radius:50%;object-fit:cover;margin:0 -1px}
+.retrato{display:flex;align-items:center;gap:20px}.retrato .avatar{display:grid;width:96px;height:96px;font-size:40px}.retrato .avatar svg{width:44px;height:44px}
+.arquivo{position:relative;cursor:pointer;overflow:hidden}.arquivo input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.arquivo:has(:focus-visible){outline:3px solid var(--fita);outline-offset:3px}
+
+/* pastas */
+.rot{font-family:var(--sans);font-weight:800;color:var(--vinho);letter-spacing:-.015em;margin:6px 0 12px}.pastas+.rot{margin-top:26px}
+.pastas{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:2px 20px 6px;scroll-snap-type:x proximity;scroll-padding:20px}
+.pasta{flex:0 0 148px;scroll-snap-align:start;color:inherit;text-decoration:none;font-size:16px}.pasta b{display:block;margin-top:10px;line-height:1.25;overflow-wrap:anywhere}
+.leque{position:relative;display:grid;place-items:center;height:112px;border-radius:6px 18px 18px 18px;background:var(--rose);color:var(--vinho);margin-top:10px}
+.leque::before{content:"";position:absolute;left:0;top:-9px;width:54px;height:12px;border-radius:8px 8px 0 0;background:var(--rose)}
+.leque>svg{width:34px;height:34px}.leque .capa{grid-area:1/1;width:56px}.leque .capa:nth-child(1){z-index:3}.leque .capa:nth-child(2){transform:translateX(26px) rotate(7deg) scale(.92);z-index:2}.leque .capa:nth-child(3){transform:translateX(-26px) rotate(-7deg) scale(.92)}
+.leque.nova{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}.leque.nova::before{display:none}
+.nome-pasta{font-size:34px;overflow-wrap:anywhere;margin-bottom:6px}
+.chip>svg{width:18px;height:18px;margin:0 6px 0 -4px}
+.marcar li{border-top:1px solid var(--line)}.marcar li:first-child{border:0}.marcar label{display:grid;grid-template-columns:40px minmax(0,1fr) 28px;gap:14px;align-items:center;padding:10px 2px;cursor:pointer;font-weight:400}.marcar input{width:24px;height:24px;accent-color:var(--btn);margin:0}
+
 /* botões */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:26px;background:var(--btn);color:#fff;font-weight:650;text-decoration:none;text-align:center}
 .btn.leve{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
@@ -196,7 +213,7 @@ dialog #toast{bottom:auto;top:max(16px,var(--st))}
  #nav button{order:9;margin-top:16px;background:var(--btn);color:#fff;border-radius:26px;justify-content:center;gap:8px}
  #nav button span{width:auto;height:auto;margin:0;background:none}
  #nav .perfil{display:flex}
- main{padding-bottom:64px}.wrap{padding-inline:40px}.avatar{display:none}
+ main{padding-bottom:64px}.wrap{padding-inline:40px}.top .avatar{display:none}
  .colunas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 48px;align-items:start}
  #toast{bottom:28px}h1{font-size:42px}
 }

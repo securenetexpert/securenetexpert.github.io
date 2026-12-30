@@ -74,4 +74,4 @@ const POR_TIPO = {
   ],
 };
 
-const vazio = () => ({ v: 1, nome: '', convites: 'sempre', bemvindo: false, obras: [], notas: [] });
+const vazio = () => ({ v: 1, nome: '', convites: 'sempre', bemvindo: false, foto: '', pastas: [], obras: [], notas: [] });

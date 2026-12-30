@@ -14,6 +14,11 @@ if (!valido(S)) { // a primeira versão trazia obras de exemplo: traz só o que 
   S = vazio();
   if (valido(a)) { S.nome = a.nome || ''; S.convites = a.convites === 'pedir' ? 'pedir' : 'sempre'; S.obras = a.obras.filter(o => !o.demo); S.notas = a.notas.filter(n => S.obras.some(o => o.id === n.obra)); }
 }
+// campos que não existiam nas versões anteriores
+function completa(d) { d.foto ||= ''; d.pastas ||= []; d.obras.forEach(o => o.pastas ||= []); return d; }
+completa(S);
+const pasta = id => S.pastas.find(p => p.id === id);
+const obrasDa = id => S.obras.filter(o => o.pastas.includes(id)).sort((a, b) => b.mexido - a.mexido);
 function salvar() {
   try { localStorage.setItem(CHAVE, JSON.stringify(S)); persiste = true; return true; }
   catch { persiste = false; return false; }
@@ -54,6 +59,7 @@ const P = {
   diario: '<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M12 8h4M12 12h4"/>', trilha: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
   mais: '<path d="M12 5v14M5 12h14"/>', menos: '<path d="M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', volta: '<path d="M15 5l-7 7 7 7"/>', seta: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.5 10 17l9-10"/>',
   aberto: '<path d="M12 6.5C10 4.8 7 4.5 3 5v13.5c4-.5 7-.2 9 1.5 2-1.7 5-2 9-1.5V5c-4-.5-7-.2-9 1.5zM12 6.5V20"/>', balao: '<path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/>', quadros: '<path d="M4 4h16v16H4zM4 11l16-2M12 10l1 10"/>', biblia: '<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12.500 7v8M9.500 10h6"/>',
+  pasta: '<path d="M3 6h7l2 2.500h9V19H3z"/>',
   pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
@@ -105,6 +111,10 @@ const notaHTML = (n, comObra = true) => {
   return `<button class="nota ${n.tipo === 'frase' ? 'frase' : ''}" data-a="nota" data-id="${esc(n.id)}"><span class="k">${NOTAS[n.tipo] || 'Nota'}</span>${n.p ? `<span class="q">${esc(n.p)}</span>` : ''}<span class="t">${esc(n.texto)}</span><span class="o">${esc(loc)}</span></button>`;
 };
 const linha = (o, extra) => `<li><a class="linha claro" href="#obra-${esc(o.id)}">${capa(o)}<span><b style="font:600 17px/1.25 var(--serif)">${esc(o.titulo)}</b><br><span class="soft small">${esc(extra || onde(o))}</span>${extra ? '' : barra(o)}</span>${ic('seta')}</a></li>`;
+const rosto = () => S.foto ? `<img alt="" src="${esc(S.foto)}">` : S.nome ? esc(S.nome[0].toUpperCase()) : ic('pessoa');
+const quantas = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const prateleira = l => `<div class="estante">${l.map(o => `<a href="#obra-${esc(o.id)}">${capa(o)}<span class="n">${esc(o.titulo)}</span><span class="soft small">${esc(o.tipo)} · ${esc(onde(o))}</span></a>`).join('')}</div>`;
+const cartaoPasta = p => { const l = obrasDa(p.id); return `<a class="pasta" href="#pasta-${esc(p.id)}"><span class="leque">${l.slice(0, 3).map(capa).join('') || ic('pasta')}</span><b>${esc(p.nome)}</b><span class="soft small">${quantas(l.length, 'obra', 'obras')}</span></a>`; };
 let giro = 0;
 
 const T = {
@@ -117,7 +127,7 @@ const T = {
     if (o) { const ps = perguntas(o, o.atual), p = ps[giro % ps.length];
       q = `<section class="sec"><div class="pergunta"><p class="origem">${esc(p.origem)}</p><p class="q">${esc(p.q)}</p><div class="acoes"><button class="btn" data-a="responder" data-id="${esc(o.id)}" data-i="${giro % ps.length}">Escrever</button><button class="btn txt" style="color:inherit" data-a="girar">Outra pergunta</button></div></div></section>`; }
     const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    return `<div class="wrap"><div class="top"><div class="logo">${LOGO}<span>Companheiro<br>de leitura</span></div><a class="avatar" href="#perfil" aria-label="Perfil">${S.nome ? esc(S.nome[0].toUpperCase()) : ic('pessoa')}</a></div>
+    return `<div class="wrap"><div class="top"><div class="logo">${LOGO}<span>Companheiro<br>de leitura</span></div><a class="avatar" href="#perfil" aria-label="Perfil">${rosto()}</a></div>
       ${o ? `<section class="cartaz lendo"><div><p class="pilula">Você está lendo</p><h1>${esc(o.titulo)}</h1><p class="soft">${esc(o.autor)}</p><p style="margin-top:10px">${esc(onde(o))}</p><button class="btn claro-b" data-a="progresso" data-id="${esc(o.id)}">Avancei na leitura</button></div><a href="#obra-${esc(o.id)}" aria-label="Abrir ${esc(o.titulo)}">${capa(o)}</a></section>`
         : `<section class="cartaz"><div><p class="pilula">${oi}</p><h1>${S.obras.length ? 'Qual será a próxima leitura?' : 'O que você está lendo?'}</h1><p class="soft">Compreenda, questione e leve algo com você depois de fechar o livro.</p><button class="btn claro-b" data-a="nova">Cadastrar uma obra</button></div>${LIVRO}</section>`}
     ${modoApp && !instalado && !S.bemvindo ? `<section class="sec"><div class="aviso"><p><b>Vai usar no celular?</b> Adicione à tela inicial antes de começar. Assim suas anotações já nascem no aplicativo instalado.</p><div class="acoes"><a class="btn leve" href="#perfil">Ver como</a><button class="btn txt" data-a="entendi">Agora não</button></div></div></section>` : ''}
@@ -133,10 +143,22 @@ const T = {
     const f = F.status, t = limpo(F.busca), n = k => S.obras.filter(o => o.status === k).length;
     const l = S.obras.filter(o => (!f || o.status === f) && (!t || limpo(o.titulo + ' ' + o.autor + ' ' + o.tipo + ' ' + o.genero).includes(t))).sort((a, b) => b.mexido - a.mexido);
     return `<div class="wrap"><div class="top"><h1>Minha biblioteca</h1><button class="avatar" style="display:grid" data-a="nova" aria-label="Cadastrar obra">${ic('mais')}</button></div>
+    ${S.obras.length || S.pastas.length ? `<h2 class="rot">Pastas</h2><div class="pastas">${S.pastas.map(cartaoPasta).join('')}<button class="pasta" data-a="novaPasta"><span class="leque nova">${ic('mais')}</span><b>Nova pasta</b><span class="soft small">${S.pastas.length ? 'Criar outra' : 'Ex.: Lidos em 2025'}</span></button></div><h2 class="rot">Obras</h2>` : ''}
     <input type="search" id="busca-obra" data-f="busca" placeholder="Buscar por título, autor ou tipo" aria-label="Buscar na biblioteca" value="${esc(F.busca)}">
     <div class="chips" style="margin-top:14px">${[['', `Todas ${S.obras.length}`], ...Object.entries(STATUS).map(([k, v]) => [k, `${v} ${n(k)}`])].map(([k, v]) => `<button class="chip" data-a="filtro" data-k="status" data-v="${k}" aria-pressed="${f === k}">${v}</button>`).join('')}</div>
-    <div id="lista" class="sec" style="margin-top:26px">${l.length ? `<div class="estante">${l.map(o => `<a href="#obra-${esc(o.id)}">${capa(o)}<span class="n">${esc(o.titulo)}</span><span class="soft small">${esc(o.tipo)} · ${esc(onde(o))}</span></a>`).join('')}</div>`
+    <div id="lista" class="sec" style="margin-top:26px">${l.length ? prateleira(l)
       : `<div class="vazio"><h2>${S.obras.length ? 'Nada por aqui' : 'Sua estante está vazia'}</h2><p class="soft">${S.obras.length ? 'Nenhuma obra combina com essa busca ou esse status.' : 'Cadastre a primeira obra para começar.'}</p><button class="btn" data-a="nova">Cadastrar uma obra</button></div>`}</div></div>`;
+  },
+
+  pasta(id) {
+    const p = pasta(id); if (!p) return perdido('Pasta não encontrada');
+    const l = obrasDa(id), ids = new Set(l.map(o => o.id)), ns = S.notas.filter(n => ids.has(n.obra)).sort((a, b) => a.em - b.em), aba = F.aba === 'notas' ? 'notas' : 'obras';
+    return `<div class="wrap"><div class="top" style="padding-bottom:4px"><a class="voltar" href="#biblioteca">${ic('volta')}Biblioteca</a><button class="btn txt" data-a="editarPasta" data-id="${esc(id)}">Editar</button></div>
+    <h1 class="nome-pasta">${esc(p.nome)}</h1><p class="soft">${quantas(l.length, 'obra', 'obras')} e ${quantas(ns.length, 'anotação', 'anotações')}</p>
+    <div class="abas" role="tablist">${[['obras', 'Obras'], ['notas', 'Anotações']].map(([k, v]) => `<button role="tab" aria-selected="${aba === k}" data-a="aba" data-v="${k}">${v}</button>`).join('')}</div>
+    <div style="margin-top:26px">${aba === 'notas' ? (ns.map((n, i) => (i && data(ns[i - 1].em) === data(n.em) ? '' : `<h3 style="margin-top:26px;font-style:italic;font-weight:500">${data(n.em)}</h3>`) + notaHTML(n)).join('') || `<div class="vazio"><h2>Nenhuma anotação ainda</h2><p class="soft">O que você anotar nas obras desta pasta aparece aqui, em ordem cronológica.</p></div>`)
+      : l.length ? prateleira(l) + `<div class="acoes" style="margin-top:28px"><button class="btn leve" data-a="editarPasta" data-id="${esc(id)}">Escolher obras</button><button class="btn txt" data-a="nova" data-pasta="${esc(id)}">Cadastrar uma obra aqui</button></div>`
+      : `<div class="vazio"><h2>Pasta vazia</h2><p class="soft">Coloque aqui obras que já estão na biblioteca ou cadastre uma nova.</p><div class="acoes">${S.obras.length ? `<button class="btn" data-a="editarPasta" data-id="${esc(id)}">Escolher obras</button>` : ''}<button class="btn ${S.obras.length ? 'txt' : ''}" data-a="nova" data-pasta="${esc(id)}">Cadastrar uma obra aqui</button></div></div>`}</div></div>`;
   },
 
   diario() {
@@ -157,6 +179,7 @@ const T = {
 
   perfil() {
     return `<div class="wrap" style="max-width:760px"><div class="top"><h1>Perfil</h1></div><div class="grade">
+    <div class="retrato"><span class="avatar">${rosto()}</span><div class="acoes"><label class="btn leve arquivo">${S.foto ? 'Trocar foto' : 'Escolher foto'}<input type="file" id="p-foto" accept="image/*"></label>${S.foto ? '<button class="btn txt" data-a="semFoto">Remover</button>' : ''}</div></div>
     <label class="c">Que nome quer ver por aqui?<input type="text" id="p-nome" maxlength="40" value="${esc(S.nome)}" placeholder="Seu nome ou apelido"></label>
     <fieldset class="c" style="border:0;margin:0;padding:0"><legend style="margin-bottom:8px">Quando registrar um avanço, quero que o aplicativo</legend><div class="chips quebra">${[['sempre', 'Ofereça uma pergunta'], ['pedir', 'Só registre em silêncio']].map(([k, v]) => `<button class="chip" data-a="convites" data-v="${k}" aria-pressed="${S.convites === k}">${v}</button>`).join('')}</div><small>As perguntas são sempre opcionais. Você pode chamá-las na página de cada obra.</small></fieldset></div>
     <section class="sec"><h2>Na tela inicial do celular</h2><p><b>iPhone:</b> abra no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”.</p><p style="margin-top:8px"><b>Android:</b> abra no Chrome, toque no menu e em “Adicionar à tela inicial” ou “Instalar aplicativo”.</p></section>
@@ -187,7 +210,7 @@ const T = {
     ${ns.length ? `<section class="sec"><h2>O que você anotou no caminho</h2>${ns.map(n => notaHTML(n, false)).join('')}</section>` : ''}</div>`;
   },
 };
-const perdido = () => `<div class="wrap"><div class="vazio" style="padding-top:80px"><h1>Obra não encontrada</h1><a class="btn" href="#biblioteca">Ir para a biblioteca</a></div></div>`;
+const perdido = (t = 'Obra não encontrada') => `<div class="wrap"><div class="vazio" style="padding-top:80px"><h1>${t}</h1><a class="btn" href="#biblioteca">Ir para a biblioteca</a></div></div>`;
 
 function trilha(o) {
   const ns = notasDe(o.id), tot = o.unidade === 'porcento' ? 100 : o.total;
@@ -197,13 +220,15 @@ function trilha(o) {
   const pts = [...new Set(ns.map(n => n.parte).filter(Boolean))];
   return `<div class="regua claro">${barra(o)}${pts.map(p => `<button style="left:${Math.min(98, Math.max(2, p / tot * 100))}%" data-a="ponto" data-id="${esc(o.id)}" data-n="${p}" aria-label="Anotações em ${esc(parteNome(o, p))}"></button>`).join('')}</div>`;
 }
+const pastasDa = o => `<section class="sec"><h2>Pastas</h2><div class="chips quebra">${S.pastas.map(p => `<button class="chip" data-a="naPasta" data-id="${esc(o.id)}" data-v="${esc(p.id)}" aria-pressed="${o.pastas.includes(p.id)}">${esc(p.nome)}</button>`).join('')}<button class="chip" data-a="novaPasta" data-obra="${esc(o.id)}">${ic('mais')}Nova pasta</button></div></section>`;
 function leitura(o) {
-  if (o.status === 'quero') return `<p style="max-width:56ch">Quando começar, você pode registrar o que espera desta leitura. No fim, o aplicativo devolve essas respostas para você comparar.</p>`;
+  if (o.status === 'quero') return `<p style="max-width:56ch">Quando começar, você pode registrar o que espera desta leitura. No fim, o aplicativo devolve essas respostas para você comparar.</p>${pastasDa(o)}`;
   const ps = perguntas(o, o.atual), i = giro % ps.length, p = ps[i], ini = o.iniciais?.r.some(Boolean);
   return `<div class="colunas"><div>${o.status === 'concluido' ? '' : `<div class="pergunta"><p class="origem">${esc(p.origem)}</p><p class="q">${esc(p.q)}</p><div class="acoes"><button class="btn" data-a="responder" data-id="${esc(o.id)}" data-i="${i}">Escrever</button><button class="btn txt" style="color:inherit" data-a="girar">Outra pergunta</button></div></div>`}
   <section class="sec"><h2>Caminho</h2>${trilha(o)}</section></div>
   <div><section class="sec"><h2>Primeiras impressões</h2>${ini ? `<ul class="fatos">${INICIAIS.map((q, i) => o.iniciais.r[i] ? `<li><span class="soft small">${q}</span><p style="font:400 17px/1.55 var(--serif);white-space:pre-line">${esc(o.iniciais.r[i])}</p></li>` : '').join('')}</ul>` : `<p class="soft">Você ainda não registrou o que espera desta obra.</p>`}<button class="btn txt" style="padding-inline:0" data-a="iniciais" data-id="${esc(o.id)}">${ini ? 'Editar' : 'Registrar agora'}</button></section>
-  <section class="sec"><h2>Situação da leitura</h2><div class="chips quebra">${Object.entries(STATUS).map(([k, v]) => `<button class="chip" data-a="status" data-id="${esc(o.id)}" data-v="${k}" aria-pressed="${o.status === k}">${v}</button>`).join('')}</div></section></div></div>`;
+  <section class="sec"><h2>Situação da leitura</h2><div class="chips quebra">${Object.entries(STATUS).map(([k, v]) => `<button class="chip" data-a="status" data-id="${esc(o.id)}" data-v="${k}" aria-pressed="${o.status === k}">${v}</button>`).join('')}</div></section>
+  ${pastasDa(o)}</div></div>`;
 }
 function sobre(o) {
   const ficha = [['Categoria ou gênero', o.genero], ['Editora', o.editora], ['Edição, volume ou número', o.edicao], ['Idioma', o.idioma], ['Formato', o.formato]].filter(x => x[1]);
@@ -215,13 +240,13 @@ function sobre(o) {
 const F = { status: '', busca: '', tipo: '', obra: '', texto: '', aba: 'leitura' };
 const modoApp = !!$('link[rel=manifest]');
 let rota = '';
-function lerRota() { const h = location.hash.slice(1) || 'inicio', m = h.match(/^(obra|memoria)-(.+)$/); return m ? [m[1], m[2]] : [T[h] && !['obra', 'memoria'].includes(h) ? h : 'inicio']; }
+function lerRota() { const h = location.hash.slice(1) || 'inicio', m = h.match(/^(obra|memoria|pasta)-(.+)$/); return m ? [m[1], m[2]] : [T[h] && !['obra', 'memoria', 'pasta'].includes(h) ? h : 'inicio']; }
 function desenha(topo) {
   const [t, id] = lerRota(), v = $('#view'), nova = rota !== t + id;
   if (nova) { giro = 0; F.aba = 'leitura'; rota = t + id; }
   v.innerHTML = `<div class="${nova ? 'entra' : ''}">${T[t](id)}</div>`;
-  const at = { obra: 'biblioteca', memoria: 'jornada' }[t] || t;
-  $('#nav').innerHTML = `<div class="marca logo">${LOGO}<span>Companheiro<br>de leitura</span></div>` + [['inicio', 'casa', 'Início'], ['biblioteca', 'livros', 'Biblioteca'], 0, ['diario', 'diario', 'Diário'], ['jornada', 'trilha', 'Jornada'], ['perfil', 'pessoa', 'Perfil']].map(x => x ? `<a class="${x[0]}" href="#${x[0]}" ${at === x[0] ? 'aria-current="page"' : ''}>${ic(x[1])}${x[2]}</a>` : `<button data-a="registrar"><span>${ic('mais')}</span>Registrar</button>`).join('');
+  const at = { obra: 'biblioteca', pasta: 'biblioteca', memoria: 'jornada' }[t] || t;
+  $('#nav').innerHTML = `<div class="marca logo">${LOGO}<span>Companheiro<br>de leitura</span></div>` + [['inicio', 'casa', 'Início'], ['biblioteca', 'livros', 'Biblioteca'], 0, ['diario', 'diario', 'Diário'], ['jornada', 'trilha', 'Jornada'], ['perfil', 'pessoa', 'Perfil']].map(x => x ? `<a class="${x[0]}" href="#${x[0]}" ${at === x[0] ? 'aria-current="page"' : ''}>${x[0] === 'perfil' && S.foto ? `<img class="mini" alt="" src="${esc(S.foto)}">` : ic(x[1])}${x[2]}</a>` : `<button data-a="registrar"><span>${ic('mais')}</span>Registrar</button>`).join('');
   if (nova || topo) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => { if (folha.open) folha.close(); if (Date.now() - avisoEm > 150) $('#toast').innerHTML = ''; desenha(); $('#view').focus({ preventScroll: true }); });
@@ -269,7 +294,7 @@ function abre(nome, arg) {
 const fecha = () => { limpaRasc(); folha.close(); };
 folha.addEventListener('close', () => {
   // rascunho de texto novo fica guardado; edição e avanço cancelados não
-  if (atualFolha && (atualFolha.nome === 'progresso' || atualFolha.arg.nota || (atualFolha.nome === 'obra' && atualFolha.arg.id))) limpaRasc();
+  if (atualFolha && (atualFolha.nome === 'progresso' || atualFolha.arg.nota || (['obra', 'pasta'].includes(atualFolha.nome) && atualFolha.arg.id))) limpaRasc();
   atualFolha = null; document.body.append($('#toast')); });
 folha.addEventListener('click', e => { if (e.target === folha) folha.close(); });
 
@@ -371,7 +396,7 @@ const FOLHAS = {
       ok(v) { const antes = foto(); const r = FINAIS.map((_, i) => v('x-' + i)); o.finais = r.some(Boolean) ? { em: Date.now(), r } : null; if (o.status !== 'concluido') conclui(o); fecha(); guarda('Impressões finais guardadas', antes); ir('memoria-' + id); } };
   },
 
-  obra({ id, tipo }) {
+  obra({ id, tipo, pasta: pid }) {
     const e = id && obra(id), o = e || { titulo: '', autor: '', tipo: tipo || 'Livro', genero: '', editora: '', edicao: '', idioma: 'Português', formato: 'Físico', unidade: UNID[tipo] || 'capitulo', total: '', partes: [], status: 'lendo', capa: capaNova(), temas: '', contexto: '', atual: 0 };
     let img = o.capa.img || '';
     const tx = (i, l, v, ph = '') => `<label class="c">${l}<input type="text" id="${i}" maxlength="140" value="${esc(v)}" placeholder="${ph}"></label>`;
@@ -380,6 +405,7 @@ const FOLHAS = {
       ${e ? '' : `<div class="c">Situação${radios('o-status', Object.entries(STATUS), o.status)}</div>`}
       <div class="dois"><label class="c">Acompanhar por<select id="o-unidade">${[['capitulo', 'Capítulos'], ['pagina', 'Páginas'], ['volume', 'Volumes'], ['edicao', 'Edições'], ['passagem', 'Passagens'], ['porcento', 'Porcentagem'], ['livre', 'Livremente']].map(([k, v]) => `<option value="${k}" ${o.unidade === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="c" id="o-tl">Quantidade total<input type="number" id="o-total" min="1" inputmode="numeric" placeholder="Se souber" value="${o.total || ''}"></label></div>
       <details id="o-dc" ${e ? '' : 'open'}><summary>Capa</summary><div class="grade" style="padding-top:8px"><div class="capas-esc" id="o-capas"></div><div class="cores" role="radiogroup" aria-label="Cor da capa">${CORES.map((c, i) => `<label style="--c1:${c[0]}" title="${c[3]}"><input type="radio" name="o-cor" id="o-cor-${i}" value="${i}" ${o.capa.cor === i ? 'checked' : ''} aria-label="${c[3]}"></label>`).join('')}</div><label class="btn leve" style="position:relative">Usar uma foto da capa<input type="file" id="o-foto" accept="image/*" style="position:absolute;inset:0;opacity:0;width:100%;height:100%"></label><button type="button" class="btn txt" id="o-semfoto" ${img ? '' : 'hidden'}>Remover a foto</button></div></details>
+      ${!e && S.pastas.length ? `<div class="c">Pastas<div class="chips quebra">${S.pastas.map(p => `<label class="chip"><input type="checkbox" id="o-p-${esc(p.id)}" name="o-pasta" value="${esc(p.id)}" ${p.id === pid ? 'checked' : ''}>${esc(p.nome)}</label>`).join('')}</div></div>` : ''}
       <details id="o-dd"><summary>Editora, edição, idioma e formato</summary><div class="grade" style="padding-top:8px">${tx('o-genero', 'Categoria ou gênero', o.genero)}${tx('o-editora', 'Editora', o.editora)}${tx('o-edicao', 'Edição, volume ou número', o.edicao)}${tx('o-idioma', 'Idioma', o.idioma)}<div class="c">Formato de leitura${radios('o-formato', FORMATOS.map(t => [t, t]), o.formato)}</div></div></details>
       <details id="o-dx" ${e ? 'open' : ''}><summary>Contar mais, para perguntas melhores</summary><div class="grade" style="padding-top:8px"><label class="c">Temas, separados por vírgula<input type="text" id="o-temas" maxlength="200" value="${esc(o.temas)}" placeholder="Ex.: memória, luto, amizade"></label><label class="c">Nomes das partes, um por linha<textarea id="o-partes" style="min-height:96px">${esc(o.partes.join('\n'))}</textarea></label><label class="c">Outras informações<textarea id="o-contexto" style="min-height:96px">${esc(o.contexto)}</textarea></label></div></details></div>
       <div class="pe"><button class="btn cheio">${e ? 'Salvar' : 'Colocar na biblioteca'}</button>${e ? '<button type="button" class="btn txt cheio" id="o-apaga">Remover da biblioteca</button>' : ''}</div>`,
@@ -407,10 +433,26 @@ const FOLHAS = {
         if (usaPartes) total = partes.length; if (unidade === 'livre' || unidade === 'porcento') total = 0;
         const d = { titulo, autor: v('o-autor'), tipo: marcado('o-tipo') || 'Outro', genero: v('o-genero'), editora: v('o-editora'), edicao: v('o-edicao'), idioma: v('o-idioma'), formato: marcado('o-formato') || '', unidade, total, partes: usaPartes ? partes : [], temas: v('o-temas'), contexto: v('o-contexto'), capa: f._capa(), mexido: Date.now() };
         if (e) { const mudou = e.unidade !== unidade; Object.assign(e, d); if (mudou) e.atual = 0; else if (total) e.atual = Math.min(e.atual, total); fecha(); return guarda('Obra atualizada', antes); }
-        const st = marcado('o-status') || 'quero', n = { id: novoId('o'), criado: Date.now(), atual: 0, iniciais: null, finais: null, inicio: null, fim: null, status: st, ...d };
+        const st = marcado('o-status') || 'quero', n = { id: novoId('o'), criado: Date.now(), atual: 0, iniciais: null, finais: null, inicio: null, fim: null, status: st, pastas: $$('[name=o-pasta]:checked', folha).map(x => x.value), ...d };
         if (st !== 'quero') n.inicio = Date.now(); if (st === 'concluido') conclui(n);
         S.obras.push(n); fecha(); guarda('Obra na sua biblioteca', antes); ir('obra-' + n.id);
         if (st === 'lendo') setTimeout(() => abre('iniciais', { id: n.id }), 350); else if (st === 'concluido') setTimeout(() => abre('finais', { id: n.id }), 350);
+      } };
+  },
+
+  pasta({ id, obra: oid }) {
+    const p = id && pasta(id); if (id && !p) return;
+    const l = S.obras.slice().sort((a, b) => b.mexido - a.mexido);
+    return { t: p ? 'Editar pasta' : 'Nova pasta', h: `<div class="grade"><label class="c">Nome da pasta<input type="text" id="pa-nome" maxlength="60" value="${esc(p?.nome)}" placeholder="Ex.: Lidos em ${new Date().getFullYear()}"></label>
+      ${l.length ? `<div class="c">Obras nesta pasta<small>A mesma obra pode ficar em mais de uma pasta.</small><ul class="marcar">${l.map(o => `<li><label>${capa(o)}<span><b>${esc(o.titulo)}</b><br><span class="soft small">${esc(onde(o))}</span></span><input type="checkbox" id="pa-${esc(o.id)}" name="pa-obra" value="${esc(o.id)}" ${(p ? o.pastas.includes(id) : o.id === oid) ? 'checked' : ''}></label></li>`).join('')}</ul></div>` : ''}</div>
+      <div class="pe"><button class="btn cheio">${p ? 'Salvar' : 'Criar pasta'}</button>${p ? '<button type="button" class="btn txt cheio" id="pa-apaga">Apagar pasta</button><p class="soft small" style="text-align:center">As obras e anotações continuam na biblioteca.</p>' : ''}</div>`,
+      pronto(f) { if (p) $('#pa-apaga', f).onclick = () => { const antes = foto(); S.pastas = S.pastas.filter(x => x.id !== id); S.obras.forEach(o => o.pastas = o.pastas.filter(x => x !== id)); fecha(); guarda('Pasta apagada', antes); ir('biblioteca'); }; },
+      ok(v) {
+        const nome = v('pa-nome'); if (!nome) { $('#pa-nome').focus(); return avisa('Dê um nome à pasta.'); }
+        const antes = foto(), novo = p || { id: novoId('p') }, sim = new Set($$('[name=pa-obra]:checked', folha).map(x => x.value));
+        novo.nome = nome; if (!p) S.pastas.push(novo);
+        S.obras.forEach(o => { o.pastas = o.pastas.filter(x => x !== novo.id); if (sim.has(o.id)) o.pastas.push(novo.id); });
+        fecha(); guarda(p ? 'Pasta atualizada' : 'Pasta criada', antes); if (!p && !oid) ir('pasta-' + novo.id);
       } };
   },
 
@@ -422,22 +464,32 @@ const FOLHAS = {
       ok(v) { let d; try { d = JSON.parse(v('rs-t')); } catch {} if (!valido(d)) return avisa('Esse texto não é uma cópia válida.');
         const antes = foto(), num = x => Number.isFinite(+x) ? +x : 0, txt = x => typeof x === 'string' ? x : '';
         const idOk = x => /^[\w-]+$/.test(x), resp = (r, n) => r && Array.isArray(r.r) ? { em: num(r.em), r: Array.from({ length: n }, (_, i) => txt(r.r[i])) } : null;
-        const obras = d.obras.filter(o => o && idOk(o.id) && txt(o.titulo)).map(o => ({ ...Object.fromEntries(['titulo', 'autor', 'genero', 'editora', 'edicao', 'idioma', 'formato', 'temas', 'contexto', 'tipo'].map(k => [k, txt(o[k])])), id: o.id, status: STATUS[o.status] ? o.status : 'quero', unidade: UNIDADES[o.unidade] ? o.unidade : 'livre', total: num(o.total), atual: num(o.atual), partes: Array.isArray(o.partes) ? o.partes.map(txt) : [], capa: { arte: ARTES[o.capa?.arte] ? o.capa.arte : 'lua', cor: CORES[o.capa?.cor] ? +o.capa.cor : 0, ...(/^data:image\//.test(o.capa?.img || '') ? { img: o.capa.img } : {}) }, iniciais: resp(o.iniciais, 3), finais: resp(o.finais, 5), criado: num(o.criado), mexido: num(o.mexido), inicio: num(o.inicio) || null, fim: num(o.fim) || null }));
+        const pastas = (Array.isArray(d.pastas) ? d.pastas : []).filter(p => p && idOk(p.id) && txt(p.nome)).map(p => ({ id: p.id, nome: p.nome })), img = x => /^data:image\//.test(txt(x)) ? x : '';
+        const obras = d.obras.filter(o => o && idOk(o.id) && txt(o.titulo)).map(o => ({ ...Object.fromEntries(['titulo', 'autor', 'genero', 'editora', 'edicao', 'idioma', 'formato', 'temas', 'contexto', 'tipo'].map(k => [k, txt(o[k])])), id: o.id, status: STATUS[o.status] ? o.status : 'quero', unidade: UNIDADES[o.unidade] ? o.unidade : 'livre', total: num(o.total), atual: num(o.atual), partes: Array.isArray(o.partes) ? o.partes.map(txt) : [], capa: { arte: ARTES[o.capa?.arte] ? o.capa.arte : 'lua', cor: CORES[o.capa?.cor] ? +o.capa.cor : 0, ...(/^data:image\//.test(o.capa?.img || '') ? { img: o.capa.img } : {}) }, iniciais: resp(o.iniciais, 3), finais: resp(o.finais, 5), criado: num(o.criado), mexido: num(o.mexido), inicio: num(o.inicio) || null, fim: num(o.fim) || null, pastas: (Array.isArray(o.pastas) ? o.pastas : []).filter(x => pastas.some(p => p.id === x)) }));
         const notas = d.notas.filter(n => n && idOk(n.id) && txt(n.texto)).map(n => ({ id: n.id, obra: txt(n.obra), tipo: NOTAS[n.tipo] ? n.tipo : 'reflexao', parte: num(n.parte), local: txt(n.local), em: num(n.em), p: txt(n.p), texto: n.texto }));
-        S = { v: 1, nome: txt(d.nome), convites: d.convites === 'pedir' ? 'pedir' : 'sempre', bemvindo: true, obras, notas };
+        S = { v: 1, nome: txt(d.nome), convites: d.convites === 'pedir' ? 'pedir' : 'sempre', bemvindo: true, foto: img(d.foto), pastas, obras, notas };
         fecha(); guarda('Cópia restaurada', antes); } };
   },
 };
 function conclui(o) { o.status = 'concluido'; o.fim = Date.now(); o.mexido = Date.now(); if (o.unidade === 'porcento') o.atual = 100; else if (o.total) o.atual = o.total; }
-async function lerFoto(f) {
+async function lerFoto(f, quadrada) { // reduz a imagem; na de perfil, recorta o centro em quadrado
   const u = URL.createObjectURL(f);
-  try { const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, 480 / im.width), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8); }
-  finally { URL.revokeObjectURL(u); }
+  try {
+    const im = new Image(); im.src = u; await im.decode();
+    const lado = Math.min(im.width, im.height), w = quadrada ? lado : im.width, h = quadrada ? lado : im.height, k = Math.min(1, (quadrada ? 320 : 480) / w), c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(im, (im.width - w) / 2, (im.height - h) / 2, w, h, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .82);
+  } finally { URL.revokeObjectURL(u); }
 }
 
 /* ---------- ações ---------- */
 const A = {
-  fechar: () => folha.close(), registrar: () => S.obras.length ? abre('registrar') : abre('obra'), nova: d => abre('obra', d.tipo ? { tipo: d.tipo } : {}), editar: d => abre('obra', { id: d.id }),
+  fechar: () => folha.close(), registrar: () => S.obras.length ? abre('registrar') : abre('obra'), nova: d => abre('obra', { ...(d.tipo && { tipo: d.tipo }), ...(d.pasta && { pasta: d.pasta }) }),
+  novaPasta: d => abre('pasta', d.obra ? { obra: d.obra } : {}), editarPasta: d => abre('pasta', { id: d.id }),
+  naPasta(d) { const o = obra(d.id), tem = o.pastas.includes(d.v), y = scrollY; o.pastas = tem ? o.pastas.filter(x => x !== d.v) : [...o.pastas, d.v]; if (salvar()) { desenha(); $('#toast').innerHTML = ''; } else guarda(''); scrollTo(0, y); },
+  semFoto() { const antes = foto(); S.foto = ''; guarda('Foto removida', antes); }, editar: d => abre('obra', { id: d.id }),
   progresso: d => abre('progresso', { id: d.id }), responder: d => abre('reflexao', { id: d.id, i: +d.i }), iniciais: d => abre('iniciais', { id: d.id }), finais: d => abre('finais', { id: d.id }),
   escrever: d => abre('escrever', { obra: d.id || F.obra || '' }), nota: d => abre('escrever', { nota: d.id }),
   girar() { giro++; const y = scrollY; desenha(); scrollTo(0, y); },
@@ -445,7 +497,7 @@ const A = {
   filtro(d) { F[d.k] = d.v; const x = $('.chips').scrollLeft; desenha(); $('.chips').scrollLeft = x; },
   convites(d) { S.convites = d.v; guarda('Preferência guardada'); },
   entendi() { S.bemvindo = true; salvar(); desenha(); },
-  zerar() { const antes = foto(); S = { ...vazio(), nome: S.nome, convites: S.convites, bemvindo: true }; F.obra = ''; guarda('Tudo apagado', antes); },
+  zerar() { const antes = foto(); S = { ...vazio(), bemvindo: true }; F.obra = ''; guarda('Tudo apagado', antes); },
   ponto(d) { const o = obra(d.id), n = +d.n, k = notasDe(d.id).filter(x => x.parte === n); if (!k.length) return abre('escrever', { obra: d.id, parte: n });
     FOLHAS.pontos = () => ({ t: esc(parteNome(o, n)), h: k.map(x => notaHTML(x, false)).join('') + `<div class="pe"><button type="button" class="btn leve cheio" id="mais">Escrever mais</button></div>`, pronto(f) { $('#mais', f).onclick = () => abre('escrever', { obra: d.id, parte: n }); } }); abre('pontos'); atualFolha = null; },
   comecar(d) { const o = obra(d.id), antes = foto(); o.status = 'lendo'; o.inicio = o.mexido = Date.now(); guarda('Boa leitura', antes); if (!o.iniciais) abre('iniciais', { id: o.id }); },
@@ -456,6 +508,9 @@ const A = {
   restaurar: () => abre('restaurar'),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset); });
+document.addEventListener('change', e => {
+  if (e.target.id === 'p-foto' && e.target.files[0]) lerFoto(e.target.files[0], true).then(r => { const antes = foto(); S.foto = r; guarda('Foto de perfil guardada', antes); }, () => avisa('Não consegui abrir essa imagem. Tente JPG ou PNG.'));
+});
 document.addEventListener('input', e => {
   const k = e.target.dataset?.f;
   if (k) { // troca só a lista, para não interromper acentos em composição no campo de busca
